@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>记忆备忘</title>
+<meta name="theme-color" content="#3d6b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="记忆备忘">
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#2b2a27; --sub:#8a8783;
+    --accent:#3d6b57; --accent-soft:#e4efe9; --danger:#b4553f;
+    --line:#e8e6e0; --radius:14px;
+    --shadow:0 1px 3px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+  .app{display:flex;flex-direction:column;min-height:100vh}
+  .side{width:100%;background:var(--card);position:sticky;top:0;z-index:10;display:flex;overflow-x:auto;padding:8px 10px;gap:2px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+  .side::-webkit-scrollbar{display:none}
+  .nav-btn{flex-shrink:0;white-space:nowrap;padding:8px 12px;font-size:14px;border:none;background:none;border-radius:10px;color:var(--ink);cursor:pointer}
+  .nav-btn.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .main{flex:1;padding:14px 12px;min-width:0;max-width:900px;margin:0 auto;width:100%}
+  h2{font-size:18px;margin-bottom:4px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+  .row{display:flex;flex-direction:column;gap:10px}
+  input[type=text],input[type=date],textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;font-family:inherit;background:#fcfbf9;color:var(--ink);outline:none;width:100%}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:70px}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit;width:100%}
+  .btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+  .btn.small{padding:4px 10px;font-size:12px;width:auto}
+  .btn.danger{background:none;color:var(--danger);border:1px solid transparent;width:auto}
+  .item{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);align-items:flex-start;flex-wrap:wrap}
+  .item:last-child{border-bottom:none}
+  .item .body{flex:1;min-width:0}
+  .item .meta{font-size:12px;color:var(--sub);margin-top:3px}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:1px 10px;font-size:12px;margin-right:5px}
+  .done .body{text-decoration:line-through;color:var(--sub)}
+  .overdue{color:var(--danger);font-weight:600}
+  .pin{color:#c9a227;font-size:13px}
+  .empty{color:var(--sub);text-align:center;padding:24px;font-size:14px}
+  .banner{background:#fdf3e7;border:1px solid #f0dcc0;border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;font-size:14px}
+  .banner b{color:#a4622a}
+  .checkbox{width:20px;height:20px;accent-color:var(--accent);margin-top:4px;cursor:pointer;flex-shrink:0}
+  .section-title{font-size:15px;font-weight:600;margin:16px 0 10px;color:var(--accent)}
+  .review-text{white-space:pre-wrap;font-size:14px}
+  .hidden{display:none}
+  .mood-picker{display:flex;gap:8px;margin:10px 0}
+  .mood-btn{font-size:24px;background:none;border:2px solid transparent;border-radius:12px;padding:4px 8px;cursor:pointer}
+  .mood-btn.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .mood-emoji{font-size:20px;margin-right:6px}
+  .notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;align-items:start;padding:6px 2px}
+  .note{position:relative;min-height:190px;padding:32px 12px 10px;border-radius:2px;display:flex;flex-direction:column;box-shadow:2px 5px 12px rgba(0,0,0,.14);font-size:14px;word-break:break-word}
+  .note:nth-child(odd){transform:rotate(-1.4deg)}
+  .note:nth-child(even){transform:rotate(1.2deg)}
+  .note::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%) rotate(-2deg);width:60px;height:18px;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.05)}
+  .note.n-due{background:linear-gradient(180deg,#fdf2b0,#fceea0)}
+  .note.n-plain{background:linear-gradient(180deg,#d9efe0,#cfe9d7)}
+  .note.n-done{background:linear-gradient(180deg,#e9e7e2,#e2dfd9);color:var(--sub)}
+  .note .n-title{font-weight:700;margin-bottom:6px;line-height:1.4}
+  .note .n-text{flex:1;white-space:pre-wrap;font-size:13px}
+  .note .n-meta{font-size:11px;color:rgba(0,0,0,.45);margin:8px 0}
+  .note.n-done .n-title,.note.n-done .n-text{text-decoration:line-through}
+  .note .n-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .note .n-actions .checkbox{margin:0;width:18px;height:18px}
+  .note .n-actions label{font-size:12px;display:flex;align-items:center;gap:4px}
+  .note .tag{background:rgba(255,255,255,.55);color:rgba(0,0,0,.55)}
+  .chat-box{display:flex;flex-direction:column;height:calc(100dvh - 210px);min-height:300px}
+  .chat-log{flex:1;overflow-y:auto;padding:6px 2px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:86%;padding:10px 14px;border-radius:16px;font-size:14px;white-space:pre-wrap;line-height:1.55}
+  .msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+  .msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg .quick{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+  .chat-input{display:flex;gap:10px;padding-top:12px}
+  .chat-input input{flex:1}
+  .chat-input .btn{width:auto}
+  .inline-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <button class="nav-btn active" data-page="today" onclick="go('today')">🏠 今日</button>
+    <button class="nav-btn" data-page="chat" onclick="go('chat')">💬 对话</button>
+    <button class="nav-btn" data-page="memo" onclick="go('memo')">📝 备忘录</button>
+    <button class="nav-btn" data-page="mood" onclick="go('mood')">❤️ 心情</button>
+    <button class="nav-btn" data-page="search" onclick="go('search')">🔍 搜索</button>
+    <button class="nav-btn" data-page="review" onclick="go('review')">📊 回顾</button>
+  </nav>
+  <main class="main">
+
+    <section id="page-today">
+      <h2 id="todayTitle">今日</h2>
+      <div class="sub" id="todaySub"></div>
+      <div id="reminderBanner"></div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0">今天的提醒</div>
+        <div id="todayTasks"></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0">今天心情怎么样？</div>
+        <div class="mood-picker" id="quickMoodPicker"></div>
+        <textarea id="quickMood" placeholder="今天发生了什么、感觉如何…"></textarea>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="quickMoodTags" placeholder="标签，用逗号分隔（可留空）">
+          <button class="btn" onclick="quickAddMood()">记录</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0">今天的心情记录</div>
+        <div id="todayMoods"></div>
+      </div>
+    </section>
+
+    <section id="page-chat" class="hidden">
+      <h2>对话助手</h2>
+      <div class="sub">说任务自动进备忘提醒，说心情自动进心情记录</div>
+      <div class="chat-box">
+        <div class="chat-log" id="chatLog"></div>
+        <div class="chat-input">
+          <input type="text" id="chatInput" placeholder="输入一句话…" onkeydown="if(event.key==='Enter')chatSend()">
+          <button class="btn" onclick="chatSend()">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-memo" class="hidden">
+      <h2>备忘录</h2>
+      <div class="sub">勾选「需要提醒」并设日期就是待办，到期在「今日」页提醒</div>
+      <div class="card">
+        <input type="text" id="memoTitle" placeholder="标题（可留空）">
+        <textarea id="memoText" placeholder="内容…" style="margin-top:10px"></textarea>
+        <div class="row" style="margin-top:10px">
+          <div class="inline-row">
+            <label style="display:flex;align-items:center;gap:6px">
+              <input type="checkbox" id="memoHasDue" class="checkbox" style="margin:0" onchange="document.getElementById('memoDue').disabled=!this.checked">需要提醒
+            </label>
+            <input type="date" id="memoDue" style="width:auto;flex:1" disabled>
+          </div>
+          <input type="text" id="memoTags" placeholder="标签，用逗号分隔">
+          <button class="btn" onclick="addMemo()">保存</button>
+        </div>
+      </div>
+      <div class="section-title">⏰ 待办提醒</div>
+      <div class="notes-grid" id="memoListDue"></div>
+      <div class="section-title">📝 普通备忘</div>
+      <div class="notes-grid" id="memoListPlain"></div>
+      <div class="section-title">✅ 已完成</div>
+      <div class="notes-grid" id="memoListDone"></div>
+    </section>
+
+    <section id="page-mood" class="hidden">
+      <h2>心情记录</h2>
+      <div class="sub">按日期记录每天的心情、想法和经历</div>
+      <div class="card">
+        <div class="mood-picker" id="moodPicker"></div>
+        <textarea id="moodText" placeholder="今天感觉如何？发生了什么…"></textarea>
+        <div class="row" style="margin-top:10px">
+          <input type="date" id="moodDate">
+          <input type="text" id="moodTags" placeholder="标签，用逗号分隔">
+          <button class="btn" onclick="addMood()">记录</button>
+        </div>
+      </div>
+      <div class="card"><div id="moodList"></div></div>
+    </section>
+
+    <section id="page-search" class="hidden">
+      <h2>搜索</h2>
+      <div class="sub">按关键词、标签或日期搜索所有记录</div>
+      <div class="card">
+        <div class="row">
+          <input type="text" id="searchKw" placeholder="关键词或标签…" oninput="doSearch()">
+          <div class="inline-row">
+            <input type="date" id="searchFrom" style="flex:1" onchange="doSearch()">
+            <span style="color:var(--sub)">至</span>
+            <input type="date" id="searchTo" style="flex:1" onchange="doSearch()">
+          </div>
+          <select id="searchType" onchange="doSearch()">
+            <option value="all">全部类型</option>
+            <option value="memo">备忘录</option>
+            <option value="mood">心情记录</option>
+          </select>
+        </div>
+      </div>
+      <div class="card"><div id="searchResults"><div class="empty">输入关键词开始搜索</div></div></div>
+    </section>
+
+    <section id="page-review" class="hidden">
+      <h2>回顾与备份</h2>
+      <div class="sub">数据保存在这台手机的浏览器里，建议定期导出备份</div>
+      <div class="card">
+        <button class="btn ghost" onclick="makeLocalReview()">📈 生成本周统计</button>
+        <div id="localReview" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0">💾 数据备份</div>
+        <div class="row">
+          <button class="btn ghost" onclick="exportData()">导出备份文件</button>
+          <button class="btn ghost" onclick="document.getElementById('importFile').click()">导入备份文件</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ============ 数据层：localStorage 本地存储 ============ */
+const DB = { memories: [], memos: [] };
+const KEY = 'memoAgentData';
+
+function loadAll(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+    DB.memos = d.memos || [];
+    DB.memories = d.memories || [];
+  }catch(e){ DB.memos = []; DB.memories = []; }
+}
+function save(){
+  localStorage.setItem(KEY, JSON.stringify({memos: DB.memos, memories: DB.memories}));
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify({memos:DB.memos, memories:DB.memories}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '记忆备忘备份_' + todayStr() + '.json';
+  a.click();
+}
+function importData(input){
+  const f = input.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      if(!d.memos && !d.memories) throw new Error('格式不对');
+      if(!confirm('导入将覆盖当前数据，确定吗？')) return;
+      DB.memos = d.memos || [];
+      DB.memories = d.memories || [];
+      save(); render();
+      alert('导入成功！');
+    }catch(e){ alert('导入失败：不是有效的备份文件'); }
+  };
+  reader.readAsText(f);
+  input.value = '';
+}
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const parseTags = s => (s||'').split(/[,，]/).map(t=>t.trim()).filter(Boolean);
+const tagHtml = tags => (tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+const MOODS = ['😄','🙂','😐','😔','😫'];
+let selMood = { quick: '', form: '' };
+
+function go(page){
+  document.querySelectorAll('section[id^=page-]').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('page-'+page).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  render();
+}
+
+/* ============ 心情 ============ */
+function renderMoodPickers(){
+  [['quickMoodPicker','quick'],['moodPicker','form']].forEach(([elId, key])=>{
+    document.getElementById(elId).innerHTML = MOODS.map(m =>
+      `<button class="mood-btn ${selMood[key]===m?'sel':''}" onclick="pickMood('${key}','${m}')">${m}</button>`).join('');
+  });
+}
+function pickMood(key, m){ selMood[key] = selMood[key]===m ? '' : m; renderMoodPickers(); }
+function quickAddMood(){
+  const text = document.getElementById('quickMood').value.trim();
+  if(!text && !selMood.quick) return;
+  DB.memories.unshift({id:uid(), date:todayStr(), mood:selMood.quick, text, tags:parseTags(document.getElementById('quickMoodTags').value), created:new Date().toISOString()});
+  document.getElementById('quickMood').value=''; document.getElementById('quickMoodTags').value='';
+  selMood.quick=''; renderMoodPickers(); save(); render();
+}
+function addMood(){
+  const text = document.getElementById('moodText').value.trim();
+  if(!text && !selMood.form) return;
+  const date = document.getElementById('moodDate').value || todayStr();
+  DB.memories.unshift({id:uid(), date, mood:selMood.form, text, tags:parseTags(document.getElementById('moodTags').value), created:new Date().toISOString()});
+  document.getElementById('moodText').value=''; document.getElementById('moodTags').value='';
+  selMood.form=''; renderMoodPickers(); save(); render();
+}
+function delMood(id){ if(!confirm('删除这条心情记录？'))return; DB.memories = DB.memories.filter(m=>m.id!==id); save(); render(); }
+
+/* ============ 备忘录 ============ */
+function addMemo(){
+  const title = document.getElementById('memoTitle').value.trim();
+  const text = document.getElementById('memoText').value.trim();
+  if(!title && !text) return;
+  const hasDue = document.getElementById('memoHasDue').checked;
+  const due = hasDue ? (document.getElementById('memoDue').value || todayStr()) : null;
+  DB.memos.unshift({id:uid(), title:title||text.slice(0,20), text, tags:parseTags(document.getElementById('memoTags').value), pinned:false, due, done:false, doneAt:null, created:new Date().toISOString()});
+  ['memoTitle','memoText','memoTags'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('memoHasDue').checked = false;
+  document.getElementById('memoDue').disabled = true;
+  save(); render();
+}
+function toggleMemoDone(id){ const m=DB.memos.find(m=>m.id===id); if(m){m.done=!m.done; m.doneAt=m.done?todayStr():null; save(); render();} }
+function togglePin(id){ const m=DB.memos.find(m=>m.id===id); if(m){m.pinned=!m.pinned; save(); render();} }
+function delMemo(id){ if(!confirm('删除这条备忘？'))return; DB.memos = DB.memos.filter(m=>m.id!==id); save(); render(); }
+
+/* ============ 搜索 ============ */
+function matches(item, kw, from, to, dateField){
+  const hay = ((item.text||'')+' '+(item.title||'')+' '+(item.tags||[]).join(' ')).toLowerCase();
+  if(kw && !hay.includes(kw)) return false;
+  const d = item[dateField] || (item.created||'').slice(0,10);
+  if(from && d < from) return false;
+  if(to && d > to) return false;
+  return true;
+}
+function doSearch(){
+  const kw = document.getElementById('searchKw').value.trim().toLowerCase();
+  const from = document.getElementById('searchFrom').value;
+  const to = document.getElementById('searchTo').value;
+  const type = document.getElementById('searchType').value;
+  const out = [];
+  if(type==='all'||type==='mood') DB.memories.filter(m=>matches(m,kw,from,to,'date')).forEach(m=>out.push({kind:'❤️ 心情', date:m.date, html:(m.mood?m.mood+' ':'')+esc(m.text), tags:m.tags}));
+  if(type==='all'||type==='memo') DB.memos.filter(m=>matches(m,kw,from,to,'created')).forEach(m=>out.push({
+    kind: m.due ? ('⏰ 待办'+(m.done?'（已完成）':'')) : '📝 备忘',
+    date: m.due || (m.created||'').slice(0,10),
+    html:'<b>'+esc(m.title)+'</b>'+(m.text&&m.text!==m.title?'<br>'+esc(m.text):''), tags:m.tags}));
+  out.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const box = document.getElementById('searchResults');
+  if(!kw && !from && !to){ box.innerHTML = '<div class="empty">输入关键词开始搜索</div>'; return; }
+  box.innerHTML = out.length ? out.map(r=>`
+    <div class="item"><div class="body">${r.html}
+      <div class="meta">${r.kind} · ${r.date||''} ${tagHtml(r.tags)}</div>
+    </div></div>`).join('') : '<div class="empty">没有找到匹配的记录</div>';
+}
+
+/* ============ 回顾 ============ */
+function makeLocalReview(){
+  const weekAgo = new Date(Date.now() - 6*864e5).toLocaleDateString('sv-SE');
+  const t = todayStr();
+  const moods = DB.memories.filter(m=>m.date>=weekAgo && m.date<=t);
+  const doneM = DB.memos.filter(x=>x.due && x.done && x.doneAt>=weekAgo);
+  const openM = DB.memos.filter(x=>x.due && !x.done);
+  const overdue = openM.filter(x=>x.due<t);
+  const moodCount = {};
+  moods.forEach(m=>{ if(m.mood) moodCount[m.mood]=(moodCount[m.mood]||0)+1; });
+  const moodSummary = Object.entries(moodCount).map(([k,v])=>`${k}×${v}`).join(' ') || '未选择表情';
+  document.getElementById('localReview').innerHTML = `
+    <div class="review-text">📅 ${weekAgo} 至 ${t}
+· 记了 <b>${moods.length}</b> 条心情：${moodSummary}
+· 完成了 <b>${doneM.length}</b> 个待办，还有 <b>${openM.length}</b> 个未完成${overdue.length?`（其中 <span class="overdue">${overdue.length} 个已逾期</span>）`:''}</div>`;
+}
+
+/* ============ 渲染 ============ */
+function render(){
+  const t = todayStr();
+  const d = new Date();
+  document.getElementById('todayTitle').textContent = `${d.getMonth()+1}月${d.getDate()}日 · 星期${'日一二三四五六'[d.getDay()]}`;
+  document.getElementById('todaySub').textContent = t;
+
+  const dueItems = DB.memos.filter(x=>x.due && !x.done);
+  const dueToday = dueItems.filter(x=>x.due===t);
+  const overdue = dueItems.filter(x=>x.due<t);
+  document.getElementById('reminderBanner').innerHTML = (dueToday.length||overdue.length) ? `
+    <div class="banner">🔔 <b>提醒：</b>
+      ${dueToday.length?`今天有 <b>${dueToday.length}</b> 个待办到期。`:''}
+      ${overdue.length?`有 <b class="overdue">${overdue.length}</b> 个待办已逾期！`:''}
+    </div>` : '';
+
+  const todayDue = dueItems.filter(x=>x.due<=t).sort((a,b)=>a.due.localeCompare(b.due));
+  document.getElementById('todayTasks').innerHTML = todayDue.length ? todayDue.map(x=>listRow(x,t)).join('') : '<div class="empty">今天没有待办提醒 🎉</div>';
+
+  const todayMoods = DB.memories.filter(m=>m.date===t);
+  document.getElementById('todayMoods').innerHTML = todayMoods.length ? todayMoods.map(moodRow).join('') : '<div class="empty">今天还没有记录</div>';
+
+  const sorted = [...DB.memories].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('moodList').innerHTML = sorted.length ? sorted.slice(0,100).map(moodRow).join('') : '<div class="empty">还没有心情记录</div>';
+
+  const listDue = DB.memos.filter(x=>x.due && !x.done).sort((a,b)=>a.due.localeCompare(b.due));
+  const listPlain = DB.memos.filter(x=>!x.due && !x.done).sort((a,b)=>(b.pinned-a.pinned)||(b.created||'').localeCompare(a.created||''));
+  const listDone = DB.memos.filter(x=>x.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
+  document.getElementById('memoListDue').innerHTML = listDue.length ? listDue.map(x=>noteRow(x,t)).join('') : '<div class="empty" style="grid-column:1/-1">没有待办提醒</div>';
+  document.getElementById('memoListPlain').innerHTML = listPlain.length ? listPlain.map(x=>noteRow(x,t)).join('') : '<div class="empty" style="grid-column:1/-1">还没有备忘</div>';
+  document.getElementById('memoListDone').innerHTML = listDone.length ? listDone.slice(0,30).map(x=>noteRow(x,t)).join('') : '<div class="empty" style="grid-column:1/-1">还没有完成的事项</div>';
+}
+
+function moodRow(m){
+  return `<div class="item"><div class="body">
+    <div style="white-space:pre-wrap">${m.mood?`<span class="mood-emoji">${m.mood}</span>`:''}${esc(m.text)}</div>
+    <div class="meta">${m.date} ${tagHtml(m.tags)}</div>
+  </div><button class="btn small danger" onclick="delMood('${m.id}')">删除</button></div>`;
+}
+function listRow(x, t){
+  const late = !x.done && x.due < t;
+  return `<div class="item ${x.done?'done':''}">
+    <input type="checkbox" class="checkbox" ${x.done?'checked':''} onchange="toggleMemoDone('${x.id}')">
+    <div class="body">${esc(x.title||x.text)}
+      <div class="meta">${late?`<span class="overdue">已逾期 · ${x.due}</span>`:`截止 ${x.due}`} ${tagHtml(x.tags)}</div>
+    </div>
+    <button class="btn small danger" onclick="delMemo('${x.id}')">删除</button>
+  </div>`;
+}
+function noteRow(x, t){
+  const kind = x.done ? 'n-done' : (x.due ? 'n-due' : 'n-plain');
+  const late = x.due && !x.done && x.due < t;
+  const showText = x.text && x.text !== x.title && x.title !== (x.text||'').slice(0,20);
+  let meta = x.done ? `完成于 ${x.doneAt||''}`
+    : (x.due ? (late ? `<span class="overdue">已逾期 · ${x.due}</span>` : `截止 ${x.due}`) : (x.created||'').slice(0,10));
+  let actions = `<label><input type="checkbox" class="checkbox" ${x.done?'checked':''} onchange="toggleMemoDone('${x.id}')">${x.done?'已完成':'完成'}</label>`;
+  if(!x.due && !x.done) actions += `<button class="btn small ghost" onclick="togglePin('${x.id}')">${x.pinned?'取消置顶':'置顶'}</button>`;
+  actions += `<button class="btn small danger" onclick="delMemo('${x.id}')">删除</button>`;
+  return `<div class="note ${kind}">
+    <div class="n-title">${x.pinned?'<span class="pin">📌</span> ':''}${esc(x.title)}</div>
+    ${showText?`<div class="n-text">${esc(x.text)}</div>`:'<div class="n-text"></div>'}
+    <div class="n-meta">${meta}<br>${tagHtml(x.tags)}</div>
+    <div class="n-actions">${actions}</div>
+  </div>`;
+}
+
+/* ============ 对话助手（本地规则，无需联网） ============ */
+let pendingText = null;
+
+function addBubble(role, text, quickActions){
+  const log = document.getElementById('chatLog');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  if(quickActions){
+    const q = document.createElement('div');
+    q.className = 'quick';
+    quickActions.forEach(([label, fn])=>{
+      const b = document.createElement('button');
+      b.className = 'btn small ghost';
+      b.textContent = label;
+      b.onclick = fn;
+      q.appendChild(b);
+    });
+    div.appendChild(q);
+  }
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function parseDateCN(text){
+  const t = todayStr();
+  const base = new Date(t + 'T00:00:00');
+  const fmt = d => d.toLocaleDateString('sv-SE');
+  const plus = n => { const d = new Date(base); d.setDate(d.getDate()+n); return fmt(d); };
+  let date = null, rest = text;
+  const rules = [
+    [/(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?号?/, m => `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`],
+    [/(\d{1,2})月(\d{1,2})[日号]/, m => {
+      let y = base.getFullYear();
+      const d = `${y}-${String(m[1]).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`;
+      return d < t ? `${y+1}${d.slice(4)}` : d;
+    }],
+    [/大后天/, () => plus(3)],
+    [/后天/, () => plus(2)],
+    [/明天/, () => plus(1)],
+    [/今天/, () => t],
+    [/(\d+)天后/, m => plus(parseInt(m[1]))],
+    [/下+[周星礼][期拜]?([一二三四五六日天])/, (m, full) => {
+      const map = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'日':0,'天':0};
+      const target = map[m[1]];
+      const weeks = (full.match(/下/g)||[]).length;
+      const toNextMonday = ((8 - base.getDay()) % 7) || 7;
+      const offset = (target + 6) % 7;
+      return plus(toNextMonday + offset + (weeks-1)*7);
+    }],
+    [/[周星礼][期拜]?([一二三四五六日天])/, m => {
+      const map = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'日':0,'天':0};
+      let diff = (map[m[1]] - base.getDay() + 7) % 7;
+      return plus(diff === 0 ? 7 : diff);
+    }],
+  ];
+  for(const [re, calc] of rules){
+    const m = rest.match(re);
+    if(m){ date = calc(m, m[0]); rest = rest.replace(m[0], '').trim(); break; }
+  }
+  return { date, rest };
+}
+
+function extractTags(text){
+  const tags = [];
+  const rest = text.replace(/#([^\s#，。,]+)/g, (_, tag) => { tags.push(tag); return ''; }).trim();
+  return { tags, rest };
+}
+
+function chatSend(){
+  const input = document.getElementById('chatInput');
+  const raw = input.value.trim();
+  if(!raw) return;
+  input.value = '';
+  addBubble('user', raw);
+  handleChat(raw);
+}
+
+function handleChat(raw){
+  const t = todayStr();
+  const { tags, rest: noTags } = extractTags(raw);
+  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+  if(/^(帮助|help|\?|？)$/i.test(raw)){
+    addBubble('bot', '直接像聊天一样跟我说话：\n\n⏰ 说任务 → 自动记进待办提醒\n· 「明天要交作业」「周五买菜」\n\n❤️ 说心情或今天的事 → 自动记进心情记录\n· 「今天好累」「今天和朋友吃饭很开心」\n\n📝 其他\n· 「备忘：wifi密码123」→ 普通备忘\n· 「完成 买菜」→ 勾掉待办\n· 「今天有什么任务」「搜索 朋友」「本周总结」\n· 「讲个笑话」「回忆一下」「鼓励我」\n· 加 #标签 自动归类');
+    return;
+  }
+
+  const qTask = raw.match(/(今天|明天|后天|大后天|[周星礼][期拜]?[一二三四五六日天])?(有什么|有哪些|的)?(任务|待办|安排|提醒)/);
+  if(qTask && !/添加|新增|记/.test(raw)){
+    const { date } = parseDateCN(qTask[1] || '今天');
+    const d = date || t;
+    const list = DB.memos.filter(x=>x.due && !x.done && x.due===d);
+    const overdue = d===t ? DB.memos.filter(x=>x.due && !x.done && x.due<t) : [];
+    let msg = list.length ? `${d} 的待办（${list.length}个）：\n` + list.map(x=>'· '+(x.title||x.text)).join('\n') : `${d} 没有待办 🎉`;
+    if(overdue.length) msg += `\n\n⚠️ 另有 ${overdue.length} 个逾期待办：\n` + overdue.map(x=>`· ${x.title||x.text}（${x.due}）`).join('\n');
+    addBubble('bot', msg);
+    return;
+  }
+
+  const doneM = raw.match(/^(完成|做完|勾掉|搞定)[了:：\s]*(.+)/);
+  if(doneM){
+    const kw = doneM[2].trim().toLowerCase();
+    const hit = DB.memos.find(x=>!x.done && ((x.title||'')+(x.text||'')).toLowerCase().includes(kw));
+    if(hit){ hit.done = true; hit.doneAt = t; save(); render();
+      addBubble('bot', `已完成 ✅「${hit.title||hit.text}」，干得漂亮！`);
+    } else {
+      addBubble('bot', `没找到包含「${doneM[2].trim()}」的未完成待办。`);
+    }
+    return;
+  }
+
+  const searchM = raw.match(/^(搜索|搜|查找|找一下|查一下|找)[:：\s]*(.+)/);
+  if(searchM){
+    go('search');
+    document.getElementById('searchKw').value = searchM[2].trim();
+    doSearch();
+    return;
+  }
+
+  if(/总结|回顾|统计/.test(raw) && !/回忆/.test(raw)){
+    go('review');
+    makeLocalReview();
+    return;
+  }
+
+  const memoM = raw.match(/^备忘[:：\s]*(.+)/);
+  if(memoM){
+    const content = memoM[1].trim();
+    DB.memos.unshift({id:uid(), title:content.slice(0,20), text:content, tags, pinned:false, due:null, done:false, doneAt:null, created:new Date().toISOString()});
+    save(); render();
+    addBubble('bot', `已存入备忘录 📝${tags.length?'，标签：'+tags.join('、'):''}`);
+    return;
+  }
+
+  const memM = noTags.match(/^(记录|记一下|记住|记)[:：\s]*(.+)/);
+  const { date, rest } = parseDateCN(noTags);
+  if(memM && (!date || date <= t)){
+    DB.memories.unshift({id:uid(), date: date||t, mood:'', text:memM[2].trim(), tags, created:new Date().toISOString()});
+    save(); render();
+    addBubble('bot', `已记入 ${date||t} 的心情记录 ❤️`);
+    return;
+  }
+
+  // 闲聊
+  if(/^(你好|哈喽|嗨|hi|hello|在吗|哟|yo)[!！~。]*$/i.test(raw)){
+    addBubble('bot', pick(['嗨！今天过得怎么样？','你好呀！有什么要记的都可以跟我说。','在的！说说今天的安排或心情吧。']));
+    return;
+  }
+  if(/^(早上好|早安|早)[!！~。]*$/.test(raw)){
+    const n = DB.memos.filter(x=>x.due && !x.done && x.due<=t).length;
+    addBubble('bot', n ? `早上好！今天有 ${n} 个待办 ☀️` : '早上好！今天没有到期待办，轻松的一天 ☀️');
+    return;
+  }
+  if(/^(中午好|午安)[!！~。]*$/.test(raw)){ addBubble('bot', pick(['中午好！记得好好吃饭 🍚','午安～饭后眯一会儿，下午更有精神。'])); return; }
+  if(/^(下午好)[!！~。]*$/.test(raw)){ addBubble('bot', pick(['下午好！犯困就起来喝杯水 ☕','下午好～今天过得如何？'])); return; }
+  if(/^(晚上好)[!！~。]*$/.test(raw)){ addBubble('bot', '晚上好～睡前把今天的心情记一笔吧。'); return; }
+  if(/^(晚安|睡了|去睡了|准备睡)[!！~。]*$/.test(raw)){
+    addBubble('bot', pick(['晚安，好梦 🌙','晚安～今天辛苦了。','好好休息，明天又是新的一天 🌙']));
+    return;
+  }
+  if(/^(谢谢|多谢|辛苦了|thank)/i.test(raw)){ addBubble('bot', pick(['不客气，随时找我！','应该的～','能帮上忙就好 ✨'])); return; }
+  if(/你真棒|你好棒|厉害|真聪明|爱你/.test(raw)){ addBubble('bot', pick(['嘿嘿，被夸到了 😊 你也很棒！','谢谢！认真记录生活的你更厉害。'])); return; }
+  if(/你是谁|你能做什么|你会什么/.test(raw)){
+    addBubble('bot', '我是你的记忆备忘助手。说任务我帮你记待办，说心情我帮你记心情，也能陪你聊聊。输入「帮助」看用法。');
+    return;
+  }
+  if(/今天(是)?(几号|星期几|周几|什么日子)/.test(raw)){
+    const d = new Date();
+    addBubble('bot', `今天是 ${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日，星期${'日一二三四五六'[d.getDay()]}。`);
+    return;
+  }
+  if(/我(一共)?(有|记了)?多少|多少条/.test(raw)){
+    const open = DB.memos.filter(x=>x.due && !x.done).length;
+    const done = DB.memos.filter(x=>x.done).length;
+    const plain = DB.memos.filter(x=>!x.due && !x.done).length;
+    addBubble('bot', `你目前一共有：\n· ${open} 个待办提醒（已完成 ${done} 个）\n· ${plain} 条普通备忘\n· ${DB.memories.length} 条心情记录`);
+    return;
+  }
+  if(/回忆|随机.*(记忆|一条)/.test(raw)){
+    const old = DB.memories.filter(m=>m.date < t);
+    if(old.length){
+      const m = old[Math.floor(Math.random()*old.length)];
+      addBubble('bot', `翻到一条 ${m.date} 的记录：\n${m.mood?m.mood+' ':''}「${m.text}」\n${pick(['时间过得真快呀。','那天的你，现在看来怎么样？','留下记录的意义就在这一刻 ✨'])}`);
+    } else {
+      addBubble('bot', '还没有更早的记录可以回忆，从今天开始积累吧 ✨');
+    }
+    return;
+  }
+  if(/无聊|好闲|没事干/.test(raw)){
+    addBubble('bot', pick(['无聊的话，输入「回忆一下」翻翻以前的记录？','闲下来是好事呀，记一笔今天的心情？','要听个笑话吗？跟我说「讲个笑话」。']));
+    return;
+  }
+  if(/讲个?笑话|说个?段子/.test(raw)){
+    addBubble('bot', pick([
+      '我的待办清单有个特点：越拖越长，跟头发掉的速度正好相反。',
+      '为什么闹钟总在最好的梦里响？因为它嫉妒你睡得着。',
+      '减肥小技巧：把零食放高处，这样吃之前还能顺便锻炼一下。',
+      '手机电量 1% 能撑十分钟，我的电量 100% 却起不来床。',
+      '我和床的感情特别好，每天早上分开时都依依不舍。',
+      '天气预报说今天适合运动，我看了看，决定运动手指刷会儿手机。'
+    ]));
+    return;
+  }
+  if(/鼓励我|加油|没动力|不想(学|做|动|画|改)|坚持不下去|做不到|好难/.test(raw)){
+    addBubble('bot', pick([
+      '先做五分钟就好——五分钟之后你大概率会继续做下去 💪',
+      '把任务拆到小得不可能失败：打开它，就算赢。',
+      '你已经比昨天的自己多走了一步。加油，我看着你呢 ✨',
+      '累了可以休息，但别忘了你当初为什么开始 🌱'
+    ]));
+    return;
+  }
+
+  // 任务
+  const taskVerb = /提醒我|记得|别忘|截止|[之以]前(交|完成|做完)|要(交|去|做|写|改|画|开|见|买|提交|打印|汇报|办|取)|得(交|去|做|写|改|买)|需要(交|做|写|去|买)/;
+  if((date && date > t) || taskVerb.test(raw)){
+    let content = rest.replace(/^(提醒我|记得|别忘了?|我?今天?要|得|需要)[:：\s]*/,'').trim() || noTags;
+    const parts = content.split(/[、；;]/).map(s=>s.trim()).filter(Boolean);
+    const due = date || t;
+    parts.forEach(p => DB.memos.unshift({id:uid(), title:p.slice(0,20), text:p, tags, pinned:false, due, done:false, doneAt:null, created:new Date().toISOString()}));
+    save(); render();
+    addBubble('bot', parts.length>1
+      ? `已添加 ${parts.length} 个待办提醒 ⏰（截止 ${due}）：\n` + parts.map(p=>'· '+p).join('\n')
+      : `已添加待办提醒 ⏰「${parts[0]}」，截止 ${due}`);
+    return;
+  }
+
+  // 心情
+  const emoPos   = /开心|高兴|快乐|兴奋|满足|幸福|顺利|轻松|期待|成就感|太爽|真好|不错|治愈|充实|温暖|感动|舒服|美好/;
+  const emoTired = /好累|很累|太累|累死|疲惫|熬夜|失眠|困死|没睡好/;
+  const emoAnx   = /焦虑|紧张|压力|心慌|担心|不安|烦躁|迷茫|忐忑|来不及/;
+  const emoSad   = /难过|伤心|想哭|失落|孤独|沮丧|崩溃|emo|委屈|低落|郁闷|不开心|心碎|失望/i;
+  const emoAngry = /生气|气死|烦死|讨厌|恼火|无语|气人|离谱/;
+  const anyNeg = emoTired.test(raw)||emoAnx.test(raw)||emoSad.test(raw)||emoAngry.test(raw)||/好烦|很烦|头疼/.test(raw);
+  if(emoPos.test(raw) || anyNeg){
+    const isNeg = anyNeg && !emoPos.test(raw);
+    const moodTags = tags.includes('心情') ? tags : [...tags, '心情'];
+    DB.memories.unshift({id:uid(), date:t, mood:isNeg?'😔':'😄', text:noTags, tags:moodTags, created:new Date().toISOString()});
+    save(); render();
+    let reply;
+    if(!isNeg) reply = pick(['听起来今天很不错！好心情已经记下来了 ❤️✨','为你高兴！已经记进心情记录了 😊','这样的日子值得记录，已存好 ✨']);
+    else if(emoTired.test(raw)) reply = pick(['辛苦了 🔋 记下来了，今晚早点睡好吗？','累是身体在提醒你休息。已记下，歇五分钟吧。','已经很努力了，别硬撑 🫂']);
+    else if(emoAnx.test(raw)) reply = pick(['深呼吸——吸四秒、停四秒、呼四秒 🌬️ 已记下。','焦虑是事情堆在脑子里。说给我，一条条变成待办？','已记下。先做眼前能做的那一小步。']);
+    else if(emoAngry.test(raw)) reply = pick(['消消气 🍵 写出来本身就是发泄，已记下。','气值得记录——过几天回头看说不定就想开了。']);
+    else reply = pick(['抱抱 🫂 心情记下来了，不用一个人扛。','听起来今天不容易，已经帮你记下来了。','已记下。允许自己难过一会儿 ❤️']);
+    addBubble('bot', reply + '\n（已记入心情记录）');
+    return;
+  }
+
+  // 叙述今天的事
+  if(noTags.length >= 8 && /今天|刚才|上午|下午|晚上|去了|做了|见了|吃了|完成了|学了/.test(raw)){
+    DB.memories.unshift({id:uid(), date:t, mood:'', text:noTags, tags, created:new Date().toISOString()});
+    save(); render();
+    addBubble('bot', `记下来了 ❤️ 已存入今天的心情记录。`);
+    return;
+  }
+
+  // 兜底
+  pendingText = noTags;
+  const pTags = tags;
+  addBubble('bot', pick(['这句话我拿不准要存到哪，你来定：','嗯嗯，收到。要不要存起来？']), [
+    ['记为心情记录', ()=>{ DB.memories.unshift({id:uid(), date:t, mood:'', text:pendingText, tags:pTags, created:new Date().toISOString()}); save(); render(); addBubble('bot','已记入心情记录 ❤️'); }],
+    ['记为今日待办', ()=>{ DB.memos.unshift({id:uid(), title:pendingText.slice(0,20), text:pendingText, tags:pTags, pinned:false, due:t, done:false, doneAt:null, created:new Date().toISOString()}); save(); render(); addBubble('bot','已添加为今日待办 ⏰'); }],
+    ['存为普通备忘', ()=>{ DB.memos.unshift({id:uid(), title:pendingText.slice(0,20), text:pendingText, tags:pTags, pinned:false, due:null, done:false, doneAt:null, created:new Date().toISOString()}); save(); render(); addBubble('bot','已存入备忘录 📝'); }],
+  ]);
+}
+
+/* ============ 启动 ============ */
+(function init(){
+  document.getElementById('moodDate').value = todayStr();
+  loadAll();
+  renderMoodPickers();
+  render();
+  addBubble('bot', '你好，我是你的记忆备忘助手 👋\n说任务（如「明天要买菜」）我帮你记待办，说心情（如「今天很开心」）我帮你记心情。输入「帮助」查看更多。\n\n💡 提示：数据存在这台手机里，记得在「回顾」页定期导出备份。');
+})();
+</script>
+</body>
+</html>
